@@ -1,6 +1,5 @@
 # fuel_calibration_vehicle_types.py
 # Калибровка расхода топлива транспорта с учетом типа автомобиля.
-#
 # Исправления по сравнению с предыдущей версией:
 # 1) MAPE считается корректно: как СРЕДНЯЯ процентная ошибка, а не сумма процентов.
 # 2) Прогноз пересчитывается по введенным значениям и выбранному типу автомобиля.
@@ -8,11 +7,7 @@
 # 4) Для каждого типа транспорта заданы допустимые диапазоны скорости, загрузки,
 #    холостого хода и фактического расхода.
 # 5) Расчет модели выполняется отдельно для выбранного типа автомобиля.
-#
-# Запуск:
-#   python fuel_calibration_vehicle_types.py
-#
-# Используются только стандартные библиотеки Python: tkinter, csv, math.
+# Запуск: python fuel_calibration_vehicle_types.py
 
 import csv
 import tkinter as tk
@@ -20,9 +15,7 @@ from tkinter import ttk, messagebox, filedialog
 from math import sqrt, log10
 
 
-# -------------------- Типы транспорта и допустимые диапазоны --------------------
-# Диапазоны заданы как практические ограничения для учебной модели.
-# Они нужны, чтобы пользователь не вводил физически бессмысленные значения.
+# Типы транспорта и допустимые диапазоны
 
 VEHICLE_RULES = {
     "Газель": {
@@ -49,12 +42,9 @@ VEHICLE_RULES = {
 }
 
 
-# -------------------- Исходные данные --------------------
-# Формат строки:
-# [тип транспорта, средняя скорость, загрузка, холостой ход, фактический расход]
-#
+# Исходные данные
+# Формат строки: [тип транспорта, средняя скорость, загрузка, холостой ход, фактический расход]
 # Расход задан в л/100 км.
-# Данные используются как демонстрационный набор для калибровки модели.
 
 INITIAL_DATA = [
     ["Газель", 35, 120, 18, 10.9],
@@ -100,30 +90,17 @@ INITIAL_DATA = [
 ]
 
 
-# -------------------- Математическая модель --------------------
+# Математическая модель
 # Нелинейная модель расхода:
-#
 # y = w0 + w1*x1 + w2*x1^2 + w3*x2 + w4*x3,
-#
-# где:
 # y  — расход топлива, л/100 км;
 # x1 — нормированная средняя скорость;
 # x2 — нормированная загрузка;
 # x3 — нормированное время холостого хода.
-#
 # Нелинейность задается через x1^2.
-#
-# Целевая функция:
-#
-# J(w) = (1/n) * sum((y_model - y_fact)^2)
-#
-# Градиент:
-#
-# grad = (2/n) * X^T * (Xw - y)
-#
-# Обновление:
-#
-# w_new = w_old - alpha * grad
+# Целевая функция: J(w) = (1/n) * sum((y_model - y_fact)^2)
+# Градиент: grad = (2/n) * X^T * (Xw - y)
+# Обновление: w_new = w_old - alpha * grad
 
 
 def normalize_columns(rows):
@@ -209,8 +186,7 @@ def calc_metrics(y_fact, y_model):
     rmse = sqrt(sum(error * error for error in errors) / n)
     mae = sum(abs(error) for error in errors) / n
 
-    # Исправленная формула MAPE:
-    # это средняя процентная ошибка, поэтому сумму относительных ошибок делим на n.
+    # Исправленная формула MAPE: это средняя процентная ошибка, поэтому сумму относительных ошибок делим на n.
     mape = sum(abs(errors[i] / y_fact[i]) for i in range(n)) * 100 / n
 
     return rmse, mae, mape
@@ -225,7 +201,7 @@ def decision_text(mape):
     return "Решение: модель недостаточно точна, требуется пересбор или уточнение данных."
 
 
-# -------------------- Графический интерфейс --------------------
+# Графический интерфейс
 
 class FuelCalibrationApp:
     def __init__(self, root):
@@ -533,7 +509,7 @@ class FuelCalibrationApp:
                          insertbackground=self.text, relief="flat", font=self.font)
         entry.pack(fill="x", ipady=4)
 
-    # -------------------- Работа с типом автомобиля --------------------
+    # Работа с типом автомобиля
 
     def on_vehicle_change(self, event=None):
         self.update_vehicle_hint()
@@ -705,7 +681,6 @@ class FuelCalibrationApp:
     def format_number(self, value):
         return f"{value:.2f}".rstrip("0").rstrip(".")
 
-    # -------------------- CSV --------------------
 
     def import_csv(self):
         path = filedialog.askopenfilename(
@@ -726,8 +701,7 @@ class FuelCalibrationApp:
                     if not row:
                         continue
 
-                    # Формат 1: vehicle,speed,load,idle,fuel
-                    # Формат 2: speed,load,idle,fuel — тогда тип берется из выпадающего списка.
+                  
                     first = row[0].strip().lower()
 
                     if first in ("vehicle", "тип", "тип автомобиля", "speed", "скорость"):
@@ -794,7 +768,7 @@ class FuelCalibrationApp:
 
         self.set_info(f"Данные сохранены в файл:\n{path}")
 
-    # -------------------- Расчет и прогноз --------------------
+    # Расчет и прогноз
 
     def reset_model(self):
         self.weights = None
@@ -878,7 +852,7 @@ class FuelCalibrationApp:
         self.info.insert("end", text)
         self.info.config(state="disabled")
 
-    # -------------------- Графики на Canvas --------------------
+    # Графики на Canvas
 
     def draw_empty_graphs(self):
         self.draw_axes(self.graph_fact, "График 1. Фактический и расчетный расход")
